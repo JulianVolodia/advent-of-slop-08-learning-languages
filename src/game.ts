@@ -28,7 +28,28 @@ export function isCorrect(item: Item, pos: Pos): boolean {
   return item.pos === pos;
 }
 
-// The answer buttons for the chosen languages, in the fixed order of POS.
-export function answersFor(langs: readonly Lang[]): Pos[] {
-  return POS.filter((p) => langs.some((l) => POS_BY_LANG[l].includes(p)));
+// When each part of speech opens up. Level 1 is only nouns and verbs.
+export const UNLOCKS: readonly { from: number; pos: readonly Pos[] }[] = [
+  { from: 1, pos: ['noun', 'verb'] },
+  { from: 2, pos: ['adjective', 'adverb'] },
+  { from: 3, pos: ['pronoun', 'preposition', 'conjunction'] },
+  { from: 4, pos: ['interjection', 'article', 'numeral', 'particle'] },
+];
+
+// The parts of speech that are in play at this level, in the fixed order of POS.
+export function unlockedPos(level: number): Pos[] {
+  const open = new Set<Pos>();
+  for (const u of UNLOCKS) if (u.from <= level) for (const p of u.pos) open.add(p);
+  return POS.filter((p) => open.has(p));
+}
+
+// Whether an item may fall at this level.
+export function canFall(item: Item, level: number): boolean {
+  return unlockedPos(level).includes(item.pos);
+}
+
+// The answer buttons for the chosen languages and level, in the fixed order of POS.
+export function answersFor(langs: readonly Lang[], level: number): Pos[] {
+  const open = unlockedPos(level);
+  return open.filter((p) => langs.some((l) => POS_BY_LANG[l].includes(p)));
 }

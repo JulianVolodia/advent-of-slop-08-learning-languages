@@ -1,6 +1,6 @@
 import './style.css';
 import { poolFor, POS_LABEL, targetOf, type Item, type Lang, type Pos } from './words.ts';
-import { answersFor, isCorrect, levelFor, LIVES, pointsFor, spawnEvery, speedFor } from './game.ts';
+import { answersFor, canFall, isCorrect, levelFor, LIVES, pointsFor, spawnEvery, speedFor, unlockedPos } from './game.ts';
 
 type Mode = 'pl' | 'en' | 'both';
 const MODES: Record<Mode, Lang[]> = { pl: ['pl'], en: ['en'], both: ['en', 'pl'] };
@@ -34,6 +34,8 @@ app.innerHTML = `
       <h1>Learning languages</h1>
       <p>Words and sentences fall. Tap one, then tap its part of speech before it lands. A wrong answer or a miss costs a life.</p>
       <p class="pl">Spadają słowa i zdania. Kliknij jedno, potem jego część mowy, zanim spadnie na ziemię. Błędna odpowiedź albo przegapienie kosztuje życie.</p>
+      <p>Level 1 is nouns and verbs only. More parts of speech open as you level up.</p>
+      <p class="pl">Na początku tylko rzeczowniki i czasowniki. Kolejne części mowy odblokowują się z poziomami.</p>
       <div class="modes" id="modes"></div>
       <button class="big" id="play">Play · Graj</button>
     </div>
@@ -139,7 +141,7 @@ function renderModes(): void {
 
 function renderAnswers(): void {
   answersEl.replaceChildren();
-  answersFor(MODES[mode]).forEach((p, i) => {
+  answersFor(MODES[mode], level()).forEach((p, i) => {
     const b = document.createElement('button');
     b.className = 'answer';
     b.dataset.pos = p;
@@ -176,7 +178,9 @@ function renderItem(el: HTMLDivElement, item: Item): void {
 }
 
 function spawn(): void {
-  const item = pick(poolFor(MODES[mode]));
+  const open = poolFor(MODES[mode]).filter((i) => canFall(i, level()));
+  if (open.length === 0) return;
+  const item = pick(open);
   const el = document.createElement('div');
   el.className = item.text.includes('[') ? 'falling sentence' : 'falling';
   renderItem(el, item);
@@ -214,10 +218,28 @@ function select(f: Falling): void {
   setStatus();
 }
 
+// Friendlier English voices first, if the system has one of them. The default voice is used otherwise.
+const EN_VOICES = ['Samantha', 'Karen', 'Google US English', 'Microsoft Zira'];
+
+function voiceFor(lang: string): SpeechSynthesisVoice | undefined {
+  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith(lang));
+  if (lang === 'en') {
+    for (const name of EN_VOICES) {
+      const v = voices.find((x) => x.name.includes(name));
+      if (v !== undefined) return v;
+    }
+  }
+  return voices[0];
+}
+
 function say(item: Item): void {
   if (!('speechSynthesis' in window)) return;
   const u = new SpeechSynthesisUtterance(item.text.replace(/[[\]]/g, ''));
   u.lang = item.lang === 'pl' ? 'pl-PL' : 'en-US';
+  u.voice = voiceFor(item.lang) ?? null;
+  // A calmer, slightly higher and slower voice than the system default.
+  u.pitch = 1.1;
+  u.rate = 0.9;
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
@@ -230,6 +252,7 @@ function answer(p: Pos): void {
   }
   const f = selected;
   const before = level();
+  const openBefore = unlockedPos(before);
   const target = targetOf(f.item);
 
   if (isCorrect(f.item, p)) {
@@ -239,7 +262,15 @@ function answer(p: Pos): void {
     correct++;
     say(f.item);
     setFeedback(`+${points} ✓ "${target}" = ${both(p)}`, 'good');
-    if (level() > before) setFeedback(`Level ${level()}! · Poziom ${level()}!`, 'good');
+    if (level() > before) {
+      const fresh = unlockedPos(level()).filter((x) => !openBefore.includes(x));
+      const names = fresh.map((x) => both(x)).join(', ');
+      setFeedback(
+        `Level ${level()}!${fresh.length ? ` New: ${names}. · Nowe: ${fresh.map((x) => POS_LABEL[x].pl).join(', ')}.` : ''}`,
+        'good',
+      );
+      renderAnswers();
+    }
   } else {
     combo = 0;
     lives--;
@@ -338,7 +369,7 @@ window.addEventListener('keydown', (event) => {
   }
   const n = Number(event.key);
   if (Number.isInteger(n) && n >= 1) {
-    const p = answersFor(MODES[mode])[n - 1];
+    const p = answersFor(MODES[mode], level())[n - 1];
     if (p !== undefined) answer(p);
   }
 });

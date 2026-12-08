@@ -1,8 +1,18 @@
 // Checks on the rules: speed, spacing, levels, points and the answer buttons.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { answersFor, CORRECT_PER_LEVEL, isCorrect, levelFor, pointsFor, spawnEvery, speedFor } from '../src/game.ts';
-import { POS } from '../src/words.ts';
+import {
+  answersFor,
+  canFall,
+  CORRECT_PER_LEVEL,
+  isCorrect,
+  levelFor,
+  pointsFor,
+  spawnEvery,
+  speedFor,
+  unlockedPos,
+} from '../src/game.ts';
+import { ITEMS, POS } from '../src/words.ts';
 
 describe('game rules', () => {
   it('speeds up with each level', () => {
@@ -38,17 +48,42 @@ describe('game rules', () => {
   });
 
   it('shows Polish answers without articles and English without particles', () => {
-    const pl = answersFor(['pl']);
-    const en = answersFor(['en']);
+    const top = 4;
+    const pl = answersFor(['pl'], top);
+    const en = answersFor(['en'], top);
     assert.ok(!pl.includes('article'));
     assert.ok(pl.includes('particle'));
     assert.ok(en.includes('article'));
     assert.ok(!en.includes('particle'));
   });
 
-  it('shows every answer once when both languages are chosen', () => {
-    const both = answersFor(['en', 'pl']);
+  it('shows every answer once when both languages are chosen and all are open', () => {
+    const both = answersFor(['en', 'pl'], 4);
     assert.equal(both.length, POS.length);
     assert.equal(new Set(both).size, both.length);
+  });
+
+  it('opens only nouns and verbs at level 1', () => {
+    assert.deepEqual(unlockedPos(1), ['noun', 'verb']);
+    assert.deepEqual(answersFor(['en', 'pl'], 1), ['noun', 'verb']);
+  });
+
+  it('opens more parts of speech as the level rises, never closing one', () => {
+    let prev: string[] = [];
+    for (let l = 1; l <= 6; l++) {
+      const now = unlockedPos(l);
+      for (const p of prev) assert.ok(now.includes(p as (typeof POS)[number]), `${p} closed at level ${l}`);
+      prev = now;
+    }
+    assert.equal(unlockedPos(6).length, POS.length);
+  });
+
+  it('lets only open parts of speech fall at each level', () => {
+    const level1 = ITEMS.filter((i) => canFall(i, 1));
+    assert.ok(level1.length > 0);
+    assert.ok(level1.every((i) => i.pos === 'noun' || i.pos === 'verb'));
+    assert.ok(level1.some((i) => i.lang === 'en'));
+    assert.ok(level1.some((i) => i.lang === 'pl'));
+    assert.ok(ITEMS.some((i) => canFall(i, 4) && i.pos === 'particle'));
   });
 });
