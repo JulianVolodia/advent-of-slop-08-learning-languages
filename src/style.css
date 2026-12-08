@@ -1,0 +1,305 @@
+:root {
+  color-scheme: light;
+  --ink: #1f2a44;
+  --paper: #fffaf0;
+  --sky-a: #bde7ff;
+  --sky-b: #ffe9c7;
+  --grass: #7bc86c;
+  --grass-dark: #4f9a4a;
+  --pink: #ff6f91;
+  --sun: #ffc22e;
+  --mint: #3fbf9f;
+  --violet: #7b61ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--sky-a) 0%, var(--sky-b) 100%);
+  overflow: hidden;
+}
+
+#app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  padding: 2.9rem 0.75rem 0.75rem;
+  gap: 0.5rem;
+}
+
+/* Score, record, level and lives, in a row that wraps on a phone. */
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 5.6rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 rgba(31, 42, 68, 0.18);
+}
+
+.stat .k {
+  font-size: 0.68rem;
+  opacity: 0.7;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stat b {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+#lives {
+  color: var(--pink);
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+}
+
+/* The play area: words fall from the top onto the grass. */
+.field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0));
+  touch-action: manipulation;
+}
+
+.ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 48px;
+  border-radius: 0 0 18px 18px;
+  background: linear-gradient(180deg, var(--grass) 0%, var(--grass-dark) 100%);
+  box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.25);
+}
+
+.falling {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 70%;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 0 rgba(31, 42, 68, 0.2);
+  font-size: 1.3rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  will-change: transform;
+}
+
+.falling.sentence {
+  border-radius: 14px;
+  white-space: normal;
+  max-width: 92%;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.falling mark {
+  padding: 0 0.2em;
+  border-radius: 6px;
+  background: var(--sun);
+  color: var(--ink);
+}
+
+.falling.selected {
+  background: var(--sun);
+  box-shadow: 0 0 0 4px var(--violet), 0 4px 0 rgba(31, 42, 68, 0.2);
+}
+
+.falling.selected mark {
+  background: #fff;
+}
+
+.status {
+  margin: 0;
+  text-align: center;
+  font-weight: 700;
+  min-height: 1.4em;
+}
+
+.feedback {
+  margin: 0;
+  min-height: 1.4em;
+  text-align: center;
+  font-weight: 600;
+}
+
+.feedback.good {
+  color: var(--mint);
+}
+
+.feedback.bad {
+  color: #d6336c;
+}
+
+/* The answers: one button per part of speech, wrapping on small screens. */
+.answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.5rem;
+}
+
+.answer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.55rem 0.4rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--violet);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(31, 42, 68, 0.25);
+  transition: transform 0.05s;
+}
+
+.answer:nth-child(3n + 2) {
+  background: var(--mint);
+}
+
+.answer:nth-child(3n) {
+  background: var(--pink);
+}
+
+.answer:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(31, 42, 68, 0.25);
+}
+
+.answer b {
+  font-size: 1rem;
+}
+
+.answer small {
+  font-size: 0.78rem;
+  opacity: 0.9;
+}
+
+.answer kbd {
+  font-size: 0.65rem;
+  opacity: 0.75;
+}
+
+/* The start and game-over cards cover the play area. */
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(31, 42, 68, 0.35);
+}
+
+.overlay[hidden] {
+  display: none;
+}
+
+.card {
+  max-width: 30rem;
+  padding: 1.5rem;
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: 0 8px 0 rgba(31, 42, 68, 0.2);
+  text-align: center;
+}
+
+.card h1,
+.card h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.6rem;
+}
+
+.card p {
+  margin: 0 0 0.6rem;
+  line-height: 1.45;
+}
+
+.card .pl {
+  opacity: 0.75;
+}
+
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 0.8rem 0;
+}
+
+.modes button {
+  padding: 0.45rem 0.9rem;
+  border: 2px solid var(--violet);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--violet);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modes button[aria-pressed='true'] {
+  background: var(--violet);
+  color: #fff;
+}
+
+.big {
+  padding: 0.7rem 1.4rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--pink);
+  color: #fff;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(31, 42, 68, 0.25);
+}
+
+.big:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(31, 42, 68, 0.25);
+}
+
+mark:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer {
+    transition: none;
+  }
+}

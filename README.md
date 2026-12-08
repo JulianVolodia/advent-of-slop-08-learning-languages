@@ -1,32 +1,29 @@
-# My Advent of AI Slop entry
+# Learning languages
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+One small web page for [Advent of AI Slop](https://advent-of-slop.quesma.com), day 8 (1 to 24 December 2026).
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+Words and sentences fall from the top. Tap one, then tap its part of speech before it lands on the grass: noun,
+verb, adjective and so on, in English and Polish. A right answer scores points and a combo; a wrong answer or a miss
+costs a life. The speed goes up with each level. Choose Polish, English, or both at the start.
 
-## Publishing
+Keys 1 to 9 pick the first nine answers (the tenth and eleventh are tapped); Escape clears the selection.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Sources
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+Everything in the game is written for this page: the words, the sentences and their tags. Nothing is taken from
+elsewhere. The spoken words use the speech voices built into the browser.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## How it was made
 
-## More
+Built with Claude Code, using Claude Haiku 5.5 (`claude-haiku-5-5`), in one session. The word list was written by
+hand and checked by a test that compares every tag with the answers allowed for its language. Token use was not
+counted during the session, so no figure is given.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
-
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+## Running it
 
 ```sh
 pnpm install
 pnpm dev      # http://localhost:5173/
+pnpm test     # checks the word list and the rules
 pnpm build
 ```
