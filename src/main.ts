@@ -208,14 +208,18 @@ function removeFalling(f: Falling): void {
 }
 
 function select(f: Falling): void {
-  if (selected === f) {
-    selected = null;
-  } else {
-    selected?.el.classList.remove('selected');
-    selected = f;
-    f.el.classList.add('selected');
-  }
+  if (selected === f) return;
+  selected?.el.classList.remove('selected');
+  selected = f;
+  f.el.classList.add('selected');
   setStatus();
+}
+
+// The lowest falling item, the one closest to the ground.
+function lowest(): Falling | null {
+  let low: Falling | null = null;
+  for (const f of falling) if (low === null || f.y > low.y) low = f;
+  return low;
 }
 
 // Friendlier English voices first, if the system has one of them. The default voice is used otherwise.
@@ -309,6 +313,11 @@ function step(dt: number): void {
       if (!running) return;
     }
   }
+  // Nothing is picked: the lowest word is picked for the player.
+  if (selected === null) {
+    const low = lowest();
+    if (low !== null) select(low);
+  }
 }
 
 function frame(now: number): void {
@@ -361,12 +370,6 @@ field.addEventListener('click', (event) => {
 
 window.addEventListener('keydown', (event) => {
   if (!running) return;
-  if (event.key === 'Escape' && selected !== null) {
-    selected.el.classList.remove('selected');
-    selected = null;
-    setStatus();
-    return;
-  }
   const n = Number(event.key);
   if (Number.isInteger(n) && n >= 1) {
     const p = answersFor(MODES[mode], level())[n - 1];

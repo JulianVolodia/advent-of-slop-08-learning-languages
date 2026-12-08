@@ -6,7 +6,8 @@ Words and sentences fall from the top. Tap one, then tap its part of speech befo
 verb, adjective and so on, in English and Polish. A right answer scores points and a combo; a wrong answer or a miss
 costs a life. The speed goes up with each level. Choose Polish, English, or both at the start.
 
-Keys 1 to 9 pick the first nine answers (the tenth and eleventh are tapped); Escape clears the selection.
+When nothing is selected, the lowest word is selected for you. Tap another falling word to pick it instead.
+Keys 1 to 9 pick the first nine answers (the tenth and eleventh are tapped).
 
 ## Sources
 
