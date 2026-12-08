@@ -225,15 +225,29 @@ function lowest(): Falling | null {
 // Friendlier English voices first, if the system has one of them. The default voice is used otherwise.
 const EN_VOICES = ['Samantha', 'Karen', 'Google US English', 'Microsoft Zira'];
 
+// The browser loads its voices a moment after the page starts, and until then the list is empty.
+// So the list is read at the start and again when it arrives, not on the first word.
+let voices: SpeechSynthesisVoice[] = [];
+
+function loadVoices(): void {
+  if (!('speechSynthesis' in window)) return;
+  voices = speechSynthesis.getVoices();
+}
+
+if ('speechSynthesis' in window) {
+  loadVoices();
+  speechSynthesis.addEventListener('voiceschanged', loadVoices);
+}
+
 function voiceFor(lang: string): SpeechSynthesisVoice | undefined {
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith(lang));
+  const same = voices.filter((v) => v.lang.startsWith(lang));
   if (lang === 'en') {
     for (const name of EN_VOICES) {
-      const v = voices.find((x) => x.name.includes(name));
+      const v = same.find((x) => x.name.includes(name));
       if (v !== undefined) return v;
     }
   }
-  return voices[0];
+  return same[0];
 }
 
 function say(item: Item): void {
